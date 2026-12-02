@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 from fastapi.testclient import TestClient
 
 from app.api import config as config_module
-from app.api.config import build_config_response, fetch_ollama_models
+from app.api.config import build_config_response, fetch_ollama_models, is_embedding_model
 from app.config import Settings
 from app.main import app
 
@@ -55,12 +55,13 @@ def _mock_httpx(status_code: int = 200, json_body=None, side_effect=None) -> Mag
 # Model discovery
 # --------------------------------------------------------------------------
 
-def test_fetch_ollama_models_reads_tags_payload():
+def test_fetch_ollama_models_reads_tags_payload_and_filters_embeddings():
     fake = _mock_httpx(
         json_body={
             "models": [
                 {"name": "llama3.1:8b", "model": "llama3.1:8b"},
                 {"name": "nomic-embed-text:latest", "model": "nomic-embed-text:latest"},
+                {"name": "mxbai-embed-large", "model": "mxbai-embed-large"},
             ]
         }
     )
@@ -68,7 +69,7 @@ def test_fetch_ollama_models_reads_tags_payload():
     with patch.object(config_module.httpx, "Client", fake):
         models = fetch_ollama_models("http://ollama.test:11434")
 
-    assert models == ["llama3.1:8b", "nomic-embed-text:latest"]
+    assert models == ["llama3.1:8b"]
     _, kwargs = fake.call_args
     assert kwargs["timeout"] == config_module.OLLAMA_TAGS_TIMEOUT_SECONDS
 
@@ -119,6 +120,43 @@ def test_fetch_ollama_models_returns_empty_on_timeout():
 
     with patch.object(config_module.httpx, "Client", fake):
         assert fetch_ollama_models("http://ollama.test:11434") == []
+
+
+# --------------------------------------------------------------------------
+# Embedding-model filtering
+# --------------------------------------------------------------------------
+
+def test_is_embedding_model_keeps_chat_model():
+    entry = {
+        "name": "llama3.1:8b",
+        "model": "llama3.1:8b",
+        "details": {"family": "llama", "families": ["llama"]},
+    }
+
+    assert is_embedding_model(entry) is False
+
+
+def test_is_embedding_model_filters_nomic_embed_text():
+    entry = {
+        "name": "nomic-embed-text:latest",
+        "details": {"family": "nomic-bert", "families": ["nomic-bert"]},
+    }
+
+    assert is_embedding_model(entry) is True
+
+
+def test_is_embedding_model_filters_mxbai_embed_large():
+    assert is_embedding_model({"name": "mxbai-embed-large"}) is True
+
+
+def test_is_embedding_model_filters_bert_family_without_name_marker():
+    entry = {"name": "custom-model:latest", "details": {"families": ["bert"]}}
+
+    assert is_embedding_model(entry) is True
+
+
+def test_is_embedding_model_name_match_is_case_insensitive():
+    assert is_embedding_model({"name": "BGE-M3:latest"}) is True
 
 
 # --------------------------------------------------------------------------

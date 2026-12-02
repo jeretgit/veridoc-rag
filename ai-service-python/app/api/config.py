@@ -4,8 +4,8 @@ The frontend needs two things it cannot know on its own:
 
 * the server-side defaults (chat model, top-k, similarity floor, chunking),
   so the Local Settings panel can offer "restore defaults" honestly;
-* which models the host actually has installed, so the Chat Model picker
-  never offers a model that will fail at request time.
+* which chat models the host actually has installed, so the Chat Model picker
+  never offers an embedding model that will fail at request time.
 
 Model discovery is strictly best-effort. Ollama is often not running, and a
 settings panel that 500s because of it would be worse than one showing an
@@ -31,6 +31,12 @@ router = APIRouter(prefix="/internal", tags=["internal"])
 # fast rather than block the UI.
 OLLAMA_TAGS_TIMEOUT_SECONDS = 3.0
 
+# Ollama lists every installed model, including embedding and rerank models
+# that cannot answer a chat completion. These markers identify those entries
+# from either the model name or the metadata returned by /api/tags.
+_EMBEDDING_NAME_MARKERS = ("embed", "bge-", "e5-", "minilm", "rerank")
+_EMBEDDING_FAMILY_MARKERS = ("bert", "nomic-bert")
+
 
 class ConfigResponse(BaseModel):
     llm_provider: str
@@ -43,11 +49,53 @@ class ConfigResponse(BaseModel):
     available_models: list[str]
 
 
+def _model_name(model_entry: dict) -> str:
+    """Return the first non-empty model identifier from an /api/tags entry."""
+    for key in ("model", "name"):
+        value = model_entry.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
+def _detail_labels(model_entry: dict) -> list[str]:
+    """Collect family labels from ``details.family`` / ``details.families``."""
+    details = model_entry.get("details")
+    if not isinstance(details, dict):
+        return []
+
+    labels: list[str] = []
+    for key in ("family", "families"):
+        value = details.get(key)
+        if isinstance(value, str):
+            labels.append(value)
+        elif isinstance(value, (list, tuple, set)):
+            labels.extend(item for item in value if isinstance(item, str))
+    return labels
+
+
+def is_embedding_model(model_entry: dict) -> bool:
+    """Whether an Ollama model entry is an embedding or rerank model.
+
+    Name matching is case-insensitive. Family metadata is checked as a
+    fallback because some builds expose an opaque model name while still
+    reporting ``bert`` / ``nomic-bert`` in ``details``.
+    """
+    name = _model_name(model_entry).lower()
+    if any(marker in name for marker in _EMBEDDING_NAME_MARKERS):
+        return True
+
+    family = " ".join(_detail_labels(model_entry)).lower()
+    return any(marker in family for marker in _EMBEDDING_FAMILY_MARKERS)
+
+
 def fetch_ollama_models(base_url: str, timeout: float = OLLAMA_TAGS_TIMEOUT_SECONDS) -> list[str]:
-    """Return the model names installed on the host, or ``[]`` on any problem.
+    """Return the chat model names installed on the host, or ``[]`` on any problem.
 
     ``/api/tags`` responds with ``{"models": [{"name": "llama3.1:8b", ...}]}``.
-    Nothing here may raise: callers treat an empty list as "discovery failed".
+    Embedding and rerank models are filtered out so the Chat Model picker only
+    offers models that can answer chat requests. Nothing here may raise:
+    callers treat an empty list as "discovery failed".
     """
     url = f"{(base_url or '').rstrip('/')}/api/tags"
 
@@ -69,10 +117,12 @@ def fetch_ollama_models(base_url: str, timeout: float = OLLAMA_TAGS_TIMEOUT_SECO
     for entry in raw_models:
         if not isinstance(entry, dict):
             continue
+        if is_embedding_model(entry):
+            continue
         # Prefer the explicit model field, fall back to the legacy name field.
-        name = entry.get("model") or entry.get("name")
-        if isinstance(name, str) and name.strip():
-            names.append(name.strip())
+        name = _model_name(entry)
+        if name:
+            names.append(name)
 
     # Stable, de-duplicated output keeps the dropdown order deterministic.
     return sorted(set(names))

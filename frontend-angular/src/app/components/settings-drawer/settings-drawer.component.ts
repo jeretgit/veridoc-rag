@@ -76,33 +76,32 @@ import { IconComponent } from '../icon/icon.component';
               <span class="field__badge">{{ providerLabel() }}</span>
             </div>
 
-            @if (modelOptions().length > 1) {
+            @if (availableModels().length > 0) {
               <select
                 id="chat-model-select"
                 class="control"
-                [value]="value.chatModel"
+                [value]="selectedModel"
                 (change)="setModel($any($event.target).value)"
               >
                 @for (model of modelOptions(); track model) {
                   <option [value]="model">{{ model }}</option>
                 }
               </select>
+            } @else {
+              <input
+                class="control control--mono"
+                type="text"
+                [value]="value.chatModel"
+                (input)="setModel($any($event.target).value)"
+                placeholder="e.g. llama3.1:8b"
+                spellcheck="false"
+                autocomplete="off"
+                aria-label="Chat model name"
+              />
             }
-
-            <input
-              class="control control--mono"
-              type="text"
-              [value]="value.chatModel"
-              (input)="setModel($any($event.target).value)"
-              placeholder="e.g. llama3.1:8b"
-              spellcheck="false"
-              autocomplete="off"
-              aria-label="Chat model name"
-            />
             <p class="field__hint">
-              @if (modelOptions().length > 1) {
-                Detected {{ modelOptions().length }} local model(s). You can also type any tag
-                manually.
+              @if (availableModels().length > 0) {
+                Detected {{ availableModels().length }} local chat model(s) from Ollama.
               } @else {
                 No models detected from Ollama. Type the model tag you have pulled, e.g.
                 <code>llama3.1:8b</code>.
@@ -521,7 +520,20 @@ export class SettingsDrawerComponent {
     return this.settingsService.settings();
   }
 
+  /**
+   * Keep the select bound to a real option. `modelOptions` retains the saved
+   * model even after it disappears from Ollama, so a deleted model stays
+   * visible instead of leaving the select blank; the first option is a final
+   * guard for an unexpectedly empty current value.
+   */
+  get selectedModel(): string {
+    const current = this.value.chatModel;
+    const options = this.modelOptions();
+    return options.includes(current) ? current : (options[0] ?? current);
+  }
+
   readonly modelOptions = this.settingsService.modelOptions;
+  readonly availableModels = this.settingsService.availableModels;
   readonly embeddingModel = this.settingsService.embeddingModel;
   readonly loadError = this.settingsService.loadError;
   readonly isDirty = this.settingsService.isDirty;
