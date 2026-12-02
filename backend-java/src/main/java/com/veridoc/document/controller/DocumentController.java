@@ -29,7 +29,7 @@ public class DocumentController {
     }
 
     /**
-     * Upload a PDF and immediately ingest it.
+     * Upload a PDF, DOCX, MD, or TXT file and immediately ingest it.
      *
      * Returns 201 with the document metadata; status is READY on success or
      * FAILED when ingestion could not complete (the upload itself is kept).

@@ -41,7 +41,7 @@ public class AiServiceClient {
     public record IngestResult(int pageCount, int chunkCount) {}
 
     /**
-     * Ask the Python service to parse, chunk, embed and persist a PDF.
+     * Ask the Python service to parse, chunk, embed and persist a document.
      *
      * @throws AiIngestException when the service is unreachable or returns an error
      */

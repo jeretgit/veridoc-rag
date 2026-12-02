@@ -69,7 +69,7 @@ interface Turn {
               every claim is traced back to a numbered source with its page number.
             </p>
             <ul class="placeholder__hints">
-              <li>Upload a PDF in the library on the left.</li>
+              <li>Upload a PDF, DOCX, MD, or TXT file in the library on the left.</li>
               <li>Optionally tick specific documents to narrow the search.</li>
               <li>Open <strong>Settings</strong> to pick a model or tune strictness.</li>
             </ul>

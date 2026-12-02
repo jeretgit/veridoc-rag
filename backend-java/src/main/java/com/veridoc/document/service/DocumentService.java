@@ -1,12 +1,15 @@
 package com.veridoc.document.service;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -29,6 +32,8 @@ public class DocumentService {
     private static final Logger log = LoggerFactory.getLogger(DocumentService.class);
 
     private static final String PDF_MAGIC = "%PDF-";
+    private static final Set<String> ALLOWED_EXTENSIONS =
+            Set.of(".pdf", ".docx", ".md", ".txt");
     private static final long MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
 
     public static final String STATUS_UPLOADED = "UPLOADED";
@@ -51,7 +56,7 @@ public class DocumentService {
     }
 
     /**
-     * Store an uploaded PDF, then kick off ingestion.
+     * Store an uploaded PDF, DOCX, MD, or TXT file, then kick off ingestion.
      *
      * The upload itself is never rolled back if ingestion fails — the document
      * row is kept with status FAILED so the user can retry.
@@ -76,23 +81,36 @@ public class DocumentService {
         }
 
         String originalName = file.getOriginalFilename();
-        if (originalName == null || !originalName.toLowerCase().endsWith(".pdf")) {
-            throw new IllegalArgumentException("Only .pdf files are accepted");
+        if (originalName == null || originalName.isBlank()) {
+            throw new IllegalArgumentException("File name is missing");
+        }
+        originalName = originalName.trim();
+
+        String extension = extensionOf(originalName);
+        if (!ALLOWED_EXTENSIONS.contains(extension)) {
+            throw new IllegalArgumentException(
+                    "Unsupported file type. Accepted formats: .pdf, .docx, .md, .txt"
+            );
         }
 
-        // Magic number check — must start with %PDF-
-        byte[] header = new byte[5];
-        try (var in = file.getInputStream()) {
-            int read = in.read(header);
-            if (read < 5 || !new String(header).equals(PDF_MAGIC)) {
-                throw new IllegalArgumentException("File does not have a valid PDF header");
+        // PDF is the only format with a reliable magic header; the others are
+        // validated by extension because browsers often report an empty or
+        // application/octet-stream MIME type for .docx/.md/.txt.
+        if (".pdf".equals(extension)) {
+            byte[] header = new byte[5];
+            try (var in = file.getInputStream()) {
+                int read = in.read(header);
+                if (read < 5
+                        || !new String(header, StandardCharsets.US_ASCII).equals(PDF_MAGIC)) {
+                    throw new IllegalArgumentException("File does not have a valid PDF header");
+                }
             }
         }
 
         // --- persist to disk ---
         Files.createDirectories(uploadDir);
         UUID docId = UUID.randomUUID();
-        Path target = uploadDir.resolve(docId + ".pdf").toAbsolutePath();
+        Path target = uploadDir.resolve(docId + extension).toAbsolutePath();
 
         if (!target.startsWith(uploadDir.toAbsolutePath())) {
             throw new IllegalStateException("Resolved path escapes upload directory");
@@ -108,9 +126,7 @@ public class DocumentService {
         entity.setFileName(originalName);
         entity.setStoredPath(target.toString());
         entity.setFileSize(file.getSize());
-        entity.setContentType(
-                file.getContentType() != null ? file.getContentType() : "application/pdf"
-        );
+        entity.setContentType(resolveContentType(file.getContentType(), extension));
         entity.setStatus(STATUS_UPLOADED);
         entity.setPageCount(0);
         entity.setChunkCount(0);
@@ -118,6 +134,27 @@ public class DocumentService {
         entity.setUpdatedAt(OffsetDateTime.now());
 
         return repository.save(entity);
+    }
+
+    private static String extensionOf(String fileName) {
+        int dot = fileName.lastIndexOf('.');
+        return dot >= 0 ? fileName.substring(dot).toLowerCase(Locale.ROOT) : "";
+    }
+
+    private static String resolveContentType(String reported, String extension) {
+        if (reported != null
+                && !reported.isBlank()
+                && !"application/octet-stream".equalsIgnoreCase(reported)) {
+            return reported;
+        }
+        return switch (extension) {
+            case ".pdf" -> "application/pdf";
+            case ".docx" ->
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            case ".md" -> "text/markdown";
+            case ".txt" -> "text/plain";
+            default -> "application/octet-stream";
+        };
     }
 
     // ------------------------------------------------------------------

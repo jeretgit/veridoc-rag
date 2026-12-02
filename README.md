@@ -1,7 +1,8 @@
 # VeriDoc RAG
 
-**Local-First Verifiable Document Q&A.** Upload your PDFs, ask questions, and get answers that are
-traceable to the exact page they came from — running entirely on your own machine.
+**Local-First Verifiable Document Q&A.** Upload your PDF, DOCX, Markdown, and text files, ask
+questions, and get answers that are traceable to the exact page or logical section they came from —
+running entirely on your own machine.
 
 VeriDoc RAG is a full-stack retrieval-augmented generation system built as a monorepo. Every byte of
 your documents, every embedding, and every model call stays on localhost; no document text is ever
@@ -51,7 +52,7 @@ a cloud service, while keeping the ability to check every claim against its sour
                                    ▼
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │  FastAPI · Python 3.12  (ai-service-python, port 8000, internal only)        │
-│    • PyMuPDF page-aware extraction and overlapping-window chunking           │
+│    • Strategy parsers for PDF / DOCX / Markdown / text + windowed chunking   │
 │    • Pluggable EmbeddingProvider / LLMProvider (Ollama or OpenAI-compatible)  │
 │    • Vector search, grounding-prompt assembly, citation shaping              │
 └──────────────────────────────────┬───────────────────────────────────────────┘
@@ -65,10 +66,10 @@ a cloud service, while keeping the ability to check every claim against its sour
 └───────────────────────────────┘        └──────────────────────────────────┘
 ```
 
-**Ingestion path:** upload → Java stores the file on a shared volume → status `PROCESSING` → Python
-parses and chunks per page → embeddings are written to pgvector in one transaction → status `READY`.
-Failures never roll back the stored document: the row becomes `FAILED` with a reason and can be
-re-ingested.
+**Ingestion path:** upload → Java validates the extension and stores the file on a shared volume →
+status `PROCESSING` → Python selects a parser strategy by extension, then chunks per page or logical
+segment → embeddings are written to pgvector in one transaction → status `READY`. Failures never
+roll back the stored document: the row becomes `FAILED` with a reason and can be re-ingested.
 
 **Query path:** question → embedding → cosine search restricted to `READY` documents above the
 similarity floor → if nothing qualifies, a refusal is returned **without calling the model** →
@@ -170,7 +171,7 @@ Application routes are served by Nginx under `/api/` on port `4200` and proxied 
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/health` | Aggregated status of backend, database, AI service, and LLM provider |
-| `POST` | `/api/documents` | Upload a PDF (`multipart/form-data`, field `file`; ≤ 20 MB) and ingest it |
+| `POST` | `/api/documents` | Upload a PDF, DOCX, MD, or TXT file (`multipart/form-data`, field `file`; ≤ 20 MB) and ingest it |
 | `GET` | `/api/documents` | List documents, newest first |
 | `GET` | `/api/documents/{id}` | Fetch one document, including counts and failure reason |
 | `POST` | `/api/documents/{id}/ingest` | Re-ingest with optional `chunkSize` / `chunkOverlap` |
@@ -262,7 +263,7 @@ Copy `.env.example` to `.env` and adjust as needed. The values that most affect 
 ```
 veridoc-rag/
 ├── backend-java/          Spring Boot 3.4 · Java 17 · Flyway · JPA
-├── ai-service-python/     FastAPI · PyMuPDF · pgvector · provider strategies
+├── ai-service-python/     FastAPI · parser/LLM strategies · pgvector
 ├── frontend-angular/      Angular 19 standalone · signals · PWA assets
 ├── db/init.sql            Creates the pgvector extension on first boot
 ├── docker-compose.yml     Four services, one shared upload volume

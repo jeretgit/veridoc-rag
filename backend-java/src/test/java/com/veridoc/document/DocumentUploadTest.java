@@ -55,23 +55,28 @@ class DocumentUploadTest {
         // No additional beans needed — DocumentService is mocked
     }
 
-    // ========== Test: reject non-PDF file (wrong extension) ==========
+    // ========== Test: reject unsupported file (wrong extension) ==========
 
     @Test
-    void uploadRejectsNonPdfExtension() throws Exception {
+    void uploadRejectsUnsupportedExtension() throws Exception {
         MockMultipartFile file = new MockMultipartFile(
-                "file", "test.txt", "text/plain", "hello world".getBytes()
+                "file", "sheet.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "not a document".getBytes()
         );
 
         // Service would throw — but controller's own handler catches it
         when(documentService.upload(any())).thenThrow(
-                new IllegalArgumentException("Only .pdf files are accepted")
+                new IllegalArgumentException(
+                        "Unsupported file type. Accepted formats: .pdf, .docx, .md, .txt"
+                )
         );
 
         mockMvc.perform(multipart("/api/documents").file(file))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("BAD_REQUEST"))
-                .andExpect(jsonPath("$.message").value("Only .pdf files are accepted"));
+                .andExpect(jsonPath("$.message")
+                        .value("Unsupported file type. Accepted formats: .pdf, .docx, .md, .txt"));
     }
 
     // ========== Test: reject file with .pdf extension but wrong magic bytes ==========

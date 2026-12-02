@@ -45,7 +45,7 @@ import { IconComponent } from '../icon/icon.component';
         <input
           #fileInput
           type="file"
-          accept="application/pdf,.pdf"
+          accept=".pdf,.docx,.md,.txt"
           class="sr-only"
           [disabled]="uploading()"
           (change)="onFileSelected($event)"
@@ -63,8 +63,12 @@ import { IconComponent } from '../icon/icon.component';
           <div class="dropzone__idle">
             <span class="dropzone__icon"><app-icon name="plus" [size]="16" /></span>
             <div>
-              <div class="dropzone__title">Drop a PDF or click to browse</div>
-              <div class="dropzone__hint">Parsed and embedded on upload · max 20 MB</div>
+              <div class="dropzone__title">
+                Drop a PDF, DOCX, MD, or TXT file or click to browse
+              </div>
+              <div class="dropzone__hint">
+                PDF, DOCX, MD, TXT · parsed and embedded on upload · max 20 MB
+              </div>
             </div>
           </div>
         }
@@ -92,7 +96,9 @@ import { IconComponent } from '../icon/icon.component';
       <!-- List -->
       <div class="library__list">
         @if (documents.length === 0 && !refreshing) {
-          <p class="empty">No documents yet. Upload a PDF to start.</p>
+          <p class="empty">
+            No documents yet. Upload a PDF, DOCX, MD, or TXT file to start.
+          </p>
         }
 
         @for (doc of documents; track doc.id) {
@@ -496,6 +502,8 @@ export class DocumentLibraryComponent {
   @Output() clearSelection = new EventEmitter<void>();
   @Output() documentsChanged = new EventEmitter<void>();
 
+  private static readonly ALLOWED_EXTENSIONS = ['.pdf', '.docx', '.md', '.txt'];
+
   private documentService = inject(DocumentService);
 
   readonly uploading = signal(false);
@@ -545,8 +553,11 @@ export class DocumentLibraryComponent {
       return;
     }
 
-    if (!file.name.toLowerCase().endsWith('.pdf')) {
-      this.uploadError.set(`"${file.name}" is not a PDF. Only .pdf files are accepted.`);
+    const extension = this.extensionOf(file.name);
+    if (!DocumentLibraryComponent.ALLOWED_EXTENSIONS.includes(extension)) {
+      this.uploadError.set(
+        `"${file.name}" is not a supported document. Use PDF, DOCX, MD, or TXT.`,
+      );
       return;
     }
 
@@ -638,6 +649,11 @@ export class DocumentLibraryComponent {
       default:
         return 'chip chip--neutral';
     }
+  }
+
+  private extensionOf(fileName: string): string {
+    const dot = fileName.lastIndexOf('.');
+    return dot >= 0 ? fileName.slice(dot).toLowerCase() : '';
   }
 
   private describeError(err: unknown, prefix: string): string {

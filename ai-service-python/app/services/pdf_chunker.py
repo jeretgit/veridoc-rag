@@ -1,34 +1,33 @@
-"""Page-aware PDF text extraction and fixed-window chunking.
+"""Format-aware document chunking.
 
-Uses PyMuPDF (``fitz``) to walk the document page by page. Every chunk keeps
-the 1-based ``page_number`` it came from, plus a globally increasing
-``chunk_index``. Chunks never span pages, which keeps citations precise.
+Parser strategies in :mod:`app.parsers` turn a file into logical segments;
+this module applies the existing fixed-window chunking to those segments.
+Every chunk keeps the 1-based ``page_number`` of its source segment plus a
+globally increasing ``chunk_index``. Chunks never span segments, which keeps
+citations precise.
 """
 
 from __future__ import annotations
 
-import logging
-import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import fitz  # PyMuPDF
-
-logger = logging.getLogger(__name__)
+from app.parsers import get_parser
+from app.parsers.base import ParsedSegment
+from app.parsers.pdf_parser import PdfParser
+from app.parsers.text_utils import normalize_text
 
 # Chunk defaults mirror the values in app.config.Settings.
 DEFAULT_CHUNK_SIZE = 600
 DEFAULT_CHUNK_OVERLAP = 100
-
-_WHITESPACE_RE = re.compile(r"[ \t\u00a0\u2000-\u200a\u3000]+")
-_BLANK_LINES_RE = re.compile(r"\n{3,}")
 
 
 @dataclass
 class Chunk:
     """A single text chunk with its provenance."""
 
-    page_number: int          # 1-based page number
+    page_number: int          # 1-based page or logical segment number
     chunk_index: int          # global, monotonically increasing, 0-based
     content: str
 
@@ -54,16 +53,13 @@ class ChunkingResult:
         return bool(self.chunks)
 
 
-def normalize_text(raw: str) -> str:
-    """Collapse horizontal whitespace and excessive blank lines."""
-    if not raw:
-        return ""
-    text = raw.replace("\r\n", "\n").replace("\r", "\n")
-    text = _WHITESPACE_RE.sub(" ", text)
-    # Drop trailing spaces on each line, keep intentional line breaks.
-    text = "\n".join(line.strip() for line in text.split("\n"))
-    text = _BLANK_LINES_RE.sub("\n\n", text)
-    return text.strip()
+def _validate_chunk_params(chunk_size: int, chunk_overlap: int) -> None:
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be > 0")
+    if chunk_overlap < 0:
+        raise ValueError("chunk_overlap must be >= 0")
+    if chunk_overlap >= chunk_size:
+        raise ValueError("chunk_overlap must be smaller than chunk_size")
 
 
 def chunk_text(
@@ -71,18 +67,13 @@ def chunk_text(
     chunk_size: int = DEFAULT_CHUNK_SIZE,
     chunk_overlap: int = DEFAULT_CHUNK_OVERLAP,
 ) -> list[str]:
-    """Split a single page's text into overlapping fixed-size windows.
+    """Split a single segment's text into overlapping fixed-size windows.
 
     ``chunk_size`` counts characters, not tokens. ``chunk_overlap`` characters
     are repeated at the start of the next window so no sentence is cut in half
     without context on either side.
     """
-    if chunk_size <= 0:
-        raise ValueError("chunk_size must be > 0")
-    if chunk_overlap < 0:
-        raise ValueError("chunk_overlap must be >= 0")
-    if chunk_overlap >= chunk_size:
-        raise ValueError("chunk_overlap must be smaller than chunk_size")
+    _validate_chunk_params(chunk_size, chunk_overlap)
 
     cleaned = text.strip()
     if not cleaned:
@@ -108,34 +99,69 @@ def chunk_text(
     return pieces
 
 
+def chunk_segments(
+    segments: Iterable[ParsedSegment],
+    chunk_size: int = DEFAULT_CHUNK_SIZE,
+    chunk_overlap: int = DEFAULT_CHUNK_OVERLAP,
+    page_count: int | None = None,
+) -> ChunkingResult:
+    """Chunk parsed segments while preserving their source numbering."""
+    _validate_chunk_params(chunk_size, chunk_overlap)
+
+    result = ChunkingResult()
+    page_numbers: list[int] = []
+    global_index = 0
+
+    for segment in segments:
+        page_numbers.append(segment.page_number)
+        text = normalize_text(segment.text)
+        if not text:
+            continue
+
+        result.pages_with_text += 1
+        for piece in chunk_text(text, chunk_size, chunk_overlap):
+            result.chunks.append(
+                Chunk(
+                    page_number=segment.page_number,
+                    chunk_index=global_index,
+                    content=piece,
+                )
+            )
+            global_index += 1
+
+    result.page_count = (
+        page_count if page_count is not None else max(page_numbers, default=0)
+    )
+    return result
+
+
 def extract_pages(path: str | Path) -> list[tuple[int, str]]:
-    """Extract normalized text per page. Blank pages are omitted.
+    """Extract normalized PDF text per page. Blank pages are omitted.
 
     Returns a list of ``(page_number, text)`` with 1-based page numbers.
     """
-    pdf_path = Path(path)
-    if not pdf_path.exists():
-        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+    parser = PdfParser()
+    return [(segment.page_number, segment.text) for segment in parser.parse(Path(path))]
 
-    pages: list[tuple[int, str]] = []
-    with fitz.open(pdf_path) as doc:
-        for page_index, page in enumerate(doc):
-            try:
-                raw = page.get_text("text")
-            except Exception as exc:  # a corrupt page shouldn't kill the doc
-                logger.warning(
-                    "Failed to extract text from page %d: %s", page_index + 1, exc
-                )
-                continue
 
-            text = normalize_text(raw)
-            if not text:
-                # Scanned/image-only page — nothing usable here.
-                logger.debug("Skipping blank page %d", page_index + 1)
-                continue
-            pages.append((page_index + 1, text))
+def chunk_document(
+    path: str | Path,
+    chunk_size: int = DEFAULT_CHUNK_SIZE,
+    chunk_overlap: int = DEFAULT_CHUNK_OVERLAP,
+) -> ChunkingResult:
+    """Parse a supported document and chunk it with the shared pipeline."""
+    document_path = Path(path)
+    if not document_path.exists():
+        raise FileNotFoundError(f"Document not found: {document_path}")
 
-    return pages
+    parser = get_parser(document_path)
+    segments = parser.parse(document_path)
+    return chunk_segments(
+        segments,
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
+        page_count=parser.page_count or None,
+    )
 
 
 def chunk_pdf(
@@ -143,45 +169,12 @@ def chunk_pdf(
     chunk_size: int = DEFAULT_CHUNK_SIZE,
     chunk_overlap: int = DEFAULT_CHUNK_OVERLAP,
 ) -> ChunkingResult:
-    """Extract and chunk a PDF, preserving page provenance.
-
-    The returned ``ChunkingResult`` has an empty ``chunks`` list when the PDF
-    contains no extractable text (e.g. a pure image scan).
-    """
-    pdf_path = Path(path)
-    if not pdf_path.exists():
-        raise FileNotFoundError(f"PDF not found: {pdf_path}")
-
-    result = ChunkingResult()
-
-    with fitz.open(pdf_path) as doc:
-        result.page_count = doc.page_count
-
-        global_index = 0
-        for page_index, page in enumerate(doc):
-            page_number = page_index + 1
-            try:
-                raw = page.get_text("text")
-            except Exception as exc:
-                logger.warning(
-                    "Failed to extract text from page %d: %s", page_number, exc
-                )
-                continue
-
-            text = normalize_text(raw)
-            if not text:
-                logger.debug("Skipping blank page %d", page_number)
-                continue
-
-            result.pages_with_text += 1
-            for piece in chunk_text(text, chunk_size, chunk_overlap):
-                result.chunks.append(
-                    Chunk(
-                        page_number=page_number,
-                        chunk_index=global_index,
-                        content=piece,
-                    )
-                )
-                global_index += 1
-
-    return result
+    """Backward-compatible PDF-only entry point used by older callers/tests."""
+    parser = PdfParser()
+    segments = parser.parse(Path(path))
+    return chunk_segments(
+        segments,
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
+        page_count=parser.page_count or None,
+    )

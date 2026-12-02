@@ -1,4 +1,4 @@
-"""Internal ingestion endpoint: PDF -> chunks -> embeddings -> pgvector."""
+"""Internal ingestion endpoint: document -> chunks -> embeddings -> pgvector."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from app.db.postgres import (
     insert_chunks,
 )
 from app.embeddings import create_embedding_provider
-from app.services.pdf_chunker import chunk_pdf
+from app.services.pdf_chunker import chunk_document
 
 logger = logging.getLogger(__name__)
 
@@ -38,10 +38,11 @@ class IngestResponse(BaseModel):
 
 @router.post("/ingest", response_model=IngestResponse)
 def ingest(request: IngestRequest) -> IngestResponse:
-    """Parse a PDF, chunk it, embed every chunk, and persist to pgvector.
+    """Parse a supported document, chunk it, embed it, and persist to pgvector.
 
-    Idempotent: previously stored chunks for this document are removed inside
-    the same transaction, so a retry never duplicates rows.
+    The parser is selected from the stored file's extension (PDF, DOCX, MD, or
+    TXT). Idempotent: previously stored chunks for this document are removed
+    inside the same transaction, so a retry never duplicates rows.
     """
     document_id = str(request.document_id)
     path = Path(request.file_path)
@@ -50,7 +51,7 @@ def ingest(request: IngestRequest) -> IngestResponse:
     if not path.is_file():
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"PDF file not found at path: {request.file_path}",
+            detail=f"Document file not found at path: {request.file_path}",
         )
 
     chunk_size = request.chunk_size or settings.chunk_size
@@ -71,29 +72,29 @@ def ingest(request: IngestRequest) -> IngestResponse:
 
     # ---- 2. parse + chunk ----
     try:
-        result = chunk_pdf(path, chunk_size=chunk_size, chunk_overlap=chunk_overlap)
+        result = chunk_document(path, chunk_size=chunk_size, chunk_overlap=chunk_overlap)
     except FileNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
         ) from exc
     except Exception as exc:
-        logger.exception("Failed to parse PDF %s", path)
+        logger.exception("Failed to parse document %s", path)
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Failed to parse PDF: {exc}",
+            detail=f"Failed to parse document: {exc}",
         ) from exc
 
     if not result.has_text:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=(
-                "No extractable text found in this PDF. It is likely a scanned "
-                "image-only document; OCR support is required before ingestion."
+                "No extractable text found in this document. Scanned PDFs require "
+                "OCR, and DOCX/MD/TXT files may be empty."
             ),
         )
 
     logger.info(
-        "Document %s: %d pages, %d chunks (chunk_size=%d, overlap=%d)",
+        "Document %s: %d pages/segments, %d chunks (chunk_size=%d, overlap=%d)",
         document_id,
         result.page_count,
         result.chunk_count,
