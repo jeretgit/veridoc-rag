@@ -23,7 +23,14 @@
             "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
             "assets": [
-              { "glob": "**/*", "input": "public" }
+              { "glob": "**/*", "input": "public" },
+              // Service worker must keep a stable, unhashed name at the site
+              // root — its URL defines the scope it is allowed to control.
+              {
+                "glob": "sw.js",
+                "input": "public",
+                "output": "/"
+              }
             ],
             "styles": ["src/styles.css"],
             "scripts": []

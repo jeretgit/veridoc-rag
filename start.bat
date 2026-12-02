@@ -38,8 +38,25 @@ for /f "tokens=1,2 delims==" %%a in (.env) do (
   if "%%a"=="BACKEND_PORT" set BACKEND_PORT=%%b
 )
 
+REM 4. Best-effort LAN IP discovery so other devices can reach the workspace
+set LAN_IP=
+for /f "tokens=2 delims=:" %%i in ('ipconfig ^| findstr /c:"IPv4"') do (
+  if not defined LAN_IP (
+    for /f "tokens=*" %%j in ("%%i") do set LAN_IP=%%j
+  )
+)
+
 echo ============================================
 echo   Startup complete!
 echo   Frontend:  http://localhost:!FRONTEND_PORT!
 echo   Backend:   http://localhost:!BACKEND_PORT!/api/health
+if defined LAN_IP (
+  echo   LAN:       http://!LAN_IP!:!FRONTEND_PORT!  ^(same network^)
+  echo              Note: PWA installation needs HTTPS; it is only offered
+  echo              on localhost out of the box.
+)
+echo ============================================
+echo   Tip: open http://localhost:!FRONTEND_PORT! in Chrome or Edge and
+echo   click the install icon in the address bar to run VeriDoc as a
+echo   standalone desktop window.
 echo ============================================
