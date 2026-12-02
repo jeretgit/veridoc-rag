@@ -44,4 +44,3 @@ docker-compose.override.yml
 data/
 
 # Local agent workspace data
-.workbuddy-ai/
