@@ -56,9 +56,20 @@
   box-sizing: border-box;
 }
 
+/* --------------------------------------------------------------------------
+   Full-viewport app shell.
+
+   The whole UI is a single non-scrolling column: the header is fixed height,
+   the body row takes the remaining space, and scrolling happens only inside
+   the two panes. Using 100dvh (with the older 100vh as a fallback) keeps the
+   pinned composer visible while mobile browser chrome collapses and expands.
+   -------------------------------------------------------------------------- */
 html,
 body {
   height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 body {
@@ -69,6 +80,17 @@ body {
   color: var(--c-text);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  display: flex;
+  flex-direction: column;
+}
+
+app-root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 button {
@@ -99,25 +121,40 @@ textarea {
   outline-offset: 2px;
 }
 
-/* Thin scrollbars that match the neutral palette. */
-* {
+/* Thin scrollbars that match the neutral palette.
+
+   Scoped to the two scroll containers rather than `*`, so the browser does not
+   paint legacy scrollbar widths on every element — which would fight with
+   flex sizing inside the locked-height shell. */
+.transcript,
+.library__list {
   scrollbar-width: thin;
   scrollbar-color: var(--c-border-strong) transparent;
 }
 
-*::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+.transcript::-webkit-scrollbar,
+.library__list::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
 }
 
-*::-webkit-scrollbar-thumb {
+.transcript::-webkit-scrollbar-thumb,
+.library__list::-webkit-scrollbar-thumb {
   background: var(--c-border-strong);
   border-radius: 999px;
-  border: 2px solid transparent;
+  border: 3px solid transparent;
   background-clip: content-box;
 }
 
-*::-webkit-scrollbar-track {
+.transcript::-webkit-scrollbar-thumb:hover,
+.library__list::-webkit-scrollbar-thumb:hover {
+  background: var(--c-text-subtle);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+.transcript::-webkit-scrollbar-track,
+.library__list::-webkit-scrollbar-track {
   background: transparent;
 }
 

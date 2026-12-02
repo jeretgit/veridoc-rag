@@ -1,4 +1,13 @@
-import { Component, ElementRef, Input, ViewChild, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  Input,
+  ViewChild,
+  afterNextRender,
+  inject,
+  signal,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ChatResponse } from '../../models/chat.model';
 import { LocalSettings } from '../../models/settings.model';
@@ -152,6 +161,7 @@ interface Turn {
                           [citation]="citation"
                           [index]="$index + 1"
                           [expandCommand]="turn.expandCommand"
+                          (toggled)="onCitationToggled()"
                         />
                       }
                     </div>
@@ -218,11 +228,26 @@ interface Turn {
   `,
   styles: [
     `
+      /* Three strict bands: a fixed header bar, a scrollable transcript that
+         absorbs all spare height, and a composer pinned to the bottom. */
+      :host {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+
       .workspace {
         display: flex;
         flex-direction: column;
+        flex: 1;
         min-height: 0;
         min-width: 0;
+        height: 100%;
+        overflow: hidden;
         background: var(--c-bg);
       }
 
@@ -234,6 +259,7 @@ interface Turn {
         padding: 10px 20px;
         border-bottom: 1px solid var(--c-border);
         background: var(--c-surface);
+        flex-shrink: 0;
       }
 
       .workspace__title-row {
@@ -260,19 +286,36 @@ interface Turn {
         flex: 1;
         min-height: 0;
         overflow-y: auto;
+        overflow-x: hidden;
+        /* Momentum scrolling on iOS inside a fixed-height pane. */
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
         padding: 20px;
         display: flex;
         flex-direction: column;
         gap: 14px;
-        scroll-behavior: smooth;
       }
 
+      /* Turns size to their content — without this they are flex items that
+         would shrink and clip their own text. */
+      .turn {
+        flex: 0 0 auto;
+      }
+
+      /* Centres the empty state in the visible transcript area without
+         letting it push the composer down. */
       .placeholder {
-        margin: auto;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto;
         max-width: 430px;
         text-align: center;
         color: var(--c-text-muted);
-        padding: 30px 16px;
+        padding: 24px 16px;
       }
 
       .placeholder__mark {
@@ -310,6 +353,7 @@ interface Turn {
 
       .turn {
         display: flex;
+        flex: 0 0 auto;
       }
 
       .turn--question {
@@ -348,6 +392,7 @@ interface Turn {
       /* ---- Answer card ---- */
       .answer-card {
         flex: 1;
+        min-width: 0;
         max-width: 100%;
         background: var(--c-surface);
         border: 1px solid var(--c-border);
@@ -492,9 +537,11 @@ interface Turn {
 
       /* ---- Composer ---- */
       .composer {
+        flex-shrink: 0;
         padding: 12px 20px 16px;
         border-top: 1px solid var(--c-border);
         background: var(--c-surface);
+        box-shadow: 0 -1px 0 rgba(16, 24, 40, 0.02);
       }
 
       .composer__box {
@@ -586,6 +633,7 @@ export class QaWorkspaceComponent {
   @ViewChild('questionInput') questionInputRef?: ElementRef<HTMLTextAreaElement>;
 
   private chatService = inject(ChatService);
+  private injector = inject(Injector);
 
   readonly turns = signal<Turn[]>([]);
   readonly draft = signal('');
@@ -683,6 +731,18 @@ export class QaWorkspaceComponent {
     this.focusComposer();
   }
 
+  /** Called when a citation card is expanded so it is not clipped off-screen. */
+  onCitationToggled(): void {
+    const el = this.transcriptRef?.nativeElement;
+    if (!el) {
+      return;
+    }
+    // Only follow when the reader was already parked near the bottom — do not
+    // yank them away from a card they scrolled up to read.
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    this.scrollToBottom(distanceFromBottom < 220);
+  }
+
   private finish(): void {
     this.busy.set(false);
     this.activeModelLabel.set('');
@@ -696,14 +756,22 @@ export class QaWorkspaceComponent {
     );
   }
 
-  private scrollToBottom(): void {
-    // Let the new nodes render before measuring scroll height.
-    setTimeout(() => {
-      const el = this.transcriptRef?.nativeElement;
-      if (el) {
-        el.scrollTop = el.scrollHeight;
-      }
-    }, 0);
+  private scrollToBottom(smooth = true): void {
+    // Wait for the DOM to settle, then scroll on the next frame so the
+    // animation starts from the fully measured scrollHeight.
+    afterNextRender(
+      () => {
+        const el = this.transcriptRef?.nativeElement;
+        if (!el) {
+          return;
+        }
+        requestAnimationFrame(() => {
+          const behavior: ScrollToOptions['behavior'] = smooth ? 'smooth' : 'auto';
+          el.scrollTo({ top: el.scrollHeight, behavior });
+        });
+      },
+      { injector: this.injector },
+    );
   }
 
   private focusComposer(): void {

@@ -176,6 +176,16 @@ import { IconComponent } from '../icon/icon.component';
   `,
   styles: [
     `
+      /* Pane shell: fills the grid cell, never grows past it, and lets only
+         the document list scroll. */
+      :host {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+
       .library {
         display: flex;
         flex-direction: column;
@@ -183,7 +193,9 @@ import { IconComponent } from '../icon/icon.component';
         padding: 14px;
         background: var(--c-surface);
         border-right: 1px solid var(--c-border);
+        flex: 1;
         min-height: 0;
+        height: 100%;
         overflow: hidden;
       }
 
@@ -192,6 +204,7 @@ import { IconComponent } from '../icon/icon.component';
         align-items: center;
         justify-content: space-between;
         gap: 8px;
+        flex-shrink: 0;
       }
 
       .library__title-row {
@@ -227,6 +240,7 @@ import { IconComponent } from '../icon/icon.component';
         cursor: pointer;
         transition: border-color 0.15s ease, background 0.15s ease;
         background: var(--c-surface-sunken);
+        flex-shrink: 0;
       }
 
       .dropzone:hover:not(.dropzone--busy),
@@ -298,6 +312,7 @@ import { IconComponent } from '../icon/icon.component';
         border-radius: var(--r-sm);
         font-size: 11.5px;
         line-height: 1.45;
+        flex-shrink: 0;
       }
 
       .banner--error {
@@ -315,6 +330,7 @@ import { IconComponent } from '../icon/icon.component';
         background: var(--c-surface-sunken);
         color: var(--c-text-muted);
         font-size: 11.5px;
+        flex-shrink: 0;
       }
 
       .scope strong {
@@ -464,7 +480,6 @@ import { IconComponent } from '../icon/icon.component';
         .library {
           border-right: none;
           border-bottom: 1px solid var(--c-border);
-          max-height: 42vh;
         }
       }
     `,

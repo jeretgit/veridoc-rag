@@ -55,6 +55,11 @@ interface HealthIndicator {
   `,
   styles: [
     `
+      :host {
+        display: block;
+        flex-shrink: 0;
+      }
+
       .header {
         height: var(--header-h);
         display: flex;
@@ -64,8 +69,7 @@ interface HealthIndicator {
         padding: 0 18px;
         background: var(--c-surface);
         border-bottom: 1px solid var(--c-border);
-        position: sticky;
-        top: 0;
+        position: relative;
         z-index: 30;
       }
 

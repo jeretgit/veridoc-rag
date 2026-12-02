@@ -44,9 +44,18 @@ import { DocumentDto } from './models/document.model';
   `,
   styles: [
     `
+      /* The shell is pinned to the viewport: header is fixed height, the body
+         row absorbs the remainder, and each pane owns its own scrolling. */
       :host {
-        display: block;
+        display: flex;
+        flex-direction: column;
         height: 100%;
+        min-height: 0;
+        overflow: hidden;
+      }
+
+      app-header {
+        flex-shrink: 0;
       }
 
       .shell {
@@ -54,6 +63,7 @@ import { DocumentDto } from './models/document.model';
         flex-direction: column;
         height: 100%;
         min-height: 0;
+        overflow: hidden;
       }
 
       .shell__main {
@@ -61,14 +71,27 @@ import { DocumentDto } from './models/document.model';
         min-height: 0;
         display: grid;
         grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
         overflow: hidden;
       }
 
+      app-document-library,
+      app-qa-workspace {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+
+      /* Below 900px the two panes stack: give the library a capped share of
+         the height so the Q&A workspace and its composer stay reachable. */
       @media (max-width: 900px) {
         .shell__main {
-          grid-template-columns: 1fr;
-          grid-template-rows: auto minmax(0, 1fr);
-          overflow-y: auto;
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: minmax(0, 40%) minmax(0, 1fr);
+          overflow: hidden;
         }
       }
     `,

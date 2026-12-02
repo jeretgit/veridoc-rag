@@ -1,7 +1,9 @@
 import {
   Component,
+  EventEmitter,
   Input,
   OnChanges,
+  Output,
   SimpleChanges,
   signal,
 } from '@angular/core';
@@ -179,16 +181,21 @@ export class CitationCardComponent implements OnChanges {
   /** Flipping this object forces every card in a group open or closed. */
   @Input() expandCommand: ExpandCommand | null = null;
 
+  /** Emitted whenever this card opens or closes (local or group-driven). */
+  @Output() toggled = new EventEmitter<boolean>();
+
   readonly expanded = signal(false);
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['expandCommand'] && this.expandCommand) {
       this.expanded.set(this.expandCommand.expanded);
+      this.toggled.emit(this.expandCommand.expanded);
     }
   }
 
   toggle(): void {
     this.expanded.update((v) => !v);
+    this.toggled.emit(this.expanded());
   }
 
   /** Similarity as an integer percentage, e.g. 0.7686 -> 77. */
