@@ -93,7 +93,7 @@ export interface ExpandCommand {
 
       .citation__index {
         font-family: var(--font-mono);
-        font-size: 11px;
+        font-size: 0.6875rem;
         font-weight: 700;
         color: var(--c-accent);
         flex: none;
@@ -105,7 +105,7 @@ export interface ExpandCommand {
         display: flex;
         align-items: center;
         gap: 5px;
-        font-size: 11.5px;
+        font-size: 0.7188rem;
         color: var(--c-text-muted);
       }
 
@@ -133,7 +133,7 @@ export interface ExpandCommand {
         background: var(--c-green-soft);
         color: var(--c-green);
         font-weight: 650;
-        font-size: 10.5px;
+        font-size: 0.6562rem;
       }
 
       .citation__chevron {
@@ -153,13 +153,13 @@ export interface ExpandCommand {
       }
 
       .citation__meta {
-        font-size: 10.5px;
+        font-size: 0.6562rem;
         color: var(--c-text-subtle);
         margin-bottom: 5px;
       }
 
       .citation__snippet {
-        font-size: 12px;
+        font-size: 0.75rem;
         line-height: 1.6;
         color: var(--c-text-muted);
         white-space: pre-wrap;

@@ -1,4 +1,5 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -6,6 +7,7 @@ import {
   CHUNK_OVERLAP_MIN,
   CHUNK_SIZE_MAX,
   CHUNK_SIZE_MIN,
+  DEFAULT_FONT_SCALE,
   FALLBACK_SETTINGS,
   LocalSettings,
   MIN_SCORE_MAX,
@@ -13,6 +15,7 @@ import {
   SystemConfig,
   TOP_K_MAX,
   TOP_K_MIN,
+  isFontScale,
 } from '../models/settings.model';
 
 const STORAGE_KEY = 'veridoc.settings.v1';
@@ -32,6 +35,7 @@ const STORAGE_KEY = 'veridoc.settings.v1';
 @Injectable({ providedIn: 'root' })
 export class SettingsService {
   private http = inject(HttpClient);
+  private readonly document = inject(DOCUMENT);
 
   private readonly defaultsSignal = signal<LocalSettings>({ ...FALLBACK_SETTINGS });
   private readonly settingsSignal = signal<LocalSettings>(this.readStored());
@@ -40,6 +44,15 @@ export class SettingsService {
   private readonly llmProviderSignal = signal<string>('');
   private readonly loadedSignal = signal<boolean>(false);
   private readonly loadErrorSignal = signal<string>('');
+
+  constructor() {
+    // Keep the root element in sync so global CSS can scale every rem-based
+    // font size from one place, including changes made before Angular boots.
+    effect(() => {
+      const fontScale = this.settingsSignal().fontScale;
+      this.document.documentElement.setAttribute('data-font-scale', fontScale);
+    });
+  }
 
   readonly settings = this.settingsSignal.asReadonly();
   readonly defaults = this.defaultsSignal.asReadonly();
@@ -84,6 +97,7 @@ export class SettingsService {
         minSimilarityScore: config.minSimilarityScore,
         chunkSize: config.chunkSize,
         chunkOverlap: config.chunkOverlap,
+        fontScale: DEFAULT_FONT_SCALE,
       };
 
       this.defaultsSignal.set(defaults);
@@ -127,6 +141,7 @@ export class SettingsService {
       minSimilarityScore: clamp(round2(next.minSimilarityScore), MIN_SCORE_MIN, MIN_SCORE_MAX),
       chunkSize: clamp(Math.round(next.chunkSize), CHUNK_SIZE_MIN, CHUNK_SIZE_MAX),
       chunkOverlap: clamp(Math.round(next.chunkOverlap), CHUNK_OVERLAP_MIN, CHUNK_OVERLAP_MAX),
+      fontScale: isFontScale(next.fontScale) ? next.fontScale : DEFAULT_FONT_SCALE,
     };
 
     // Overlap must stay below size or the backend rejects the re-ingest call.
@@ -159,6 +174,7 @@ export class SettingsService {
         minSimilarityScore: parsed.minSimilarityScore ?? FALLBACK_SETTINGS.minSimilarityScore,
         chunkSize: parsed.chunkSize ?? FALLBACK_SETTINGS.chunkSize,
         chunkOverlap: parsed.chunkOverlap ?? FALLBACK_SETTINGS.chunkOverlap,
+        fontScale: isFontScale(parsed.fontScale) ? parsed.fontScale : DEFAULT_FONT_SCALE,
       };
     } catch {
       return { ...FALLBACK_SETTINGS };

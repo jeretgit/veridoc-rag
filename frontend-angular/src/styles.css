@@ -50,6 +50,26 @@
   --sidebar-w: 336px;
 }
 
+/* Global font scale. SettingsService mirrors the saved preset onto <html>,
+   and every explicit font size in the app is rem-based, so one root value
+   resizes lists, transcripts, citations and inputs without touching the
+   px-sized flex shell or its pinned composer. */
+html {
+  font-size: 16px;
+}
+
+html[data-font-scale='compact'] {
+  font-size: 14px;
+}
+
+html[data-font-scale='default'] {
+  font-size: 16px;
+}
+
+html[data-font-scale='comfortable'] {
+  font-size: 18px;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -74,7 +94,7 @@ body {
 
 body {
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.55;
   background: var(--c-bg);
   color: var(--c-text);
@@ -168,7 +188,7 @@ textarea {
   gap: 4px;
   padding: 1px 7px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -209,7 +229,7 @@ textarea {
   border: 1px solid var(--c-border-strong);
   background: var(--c-surface);
   color: var(--c-text);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
@@ -252,7 +272,7 @@ textarea {
 
 .btn--sm {
   padding: 4px 9px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .spinner {

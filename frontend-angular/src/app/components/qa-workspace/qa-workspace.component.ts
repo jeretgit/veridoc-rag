@@ -269,7 +269,7 @@ interface Turn {
       }
 
       h2 {
-        font-size: 13px;
+        font-size: 0.8125rem;
         font-weight: 650;
         text-transform: uppercase;
         letter-spacing: 0.06em;
@@ -277,7 +277,7 @@ interface Turn {
       }
 
       .workspace__turn-count {
-        font-size: 11px;
+        font-size: 0.6875rem;
         color: var(--c-text-subtle);
       }
 
@@ -331,21 +331,21 @@ interface Turn {
       }
 
       .placeholder h3 {
-        font-size: 15px;
+        font-size: 0.9375rem;
         font-weight: 650;
         color: var(--c-text);
         margin-bottom: 6px;
       }
 
       .placeholder p {
-        font-size: 12.5px;
+        font-size: 0.7812rem;
         line-height: 1.6;
       }
 
       .placeholder__hints {
         margin-top: 14px;
         padding-left: 16px;
-        font-size: 12px;
+        font-size: 0.75rem;
         line-height: 1.75;
         text-align: left;
         color: var(--c-text-subtle);
@@ -370,7 +370,7 @@ interface Turn {
       }
 
       .bubble-question__text {
-        font-size: 13.5px;
+        font-size: 0.8438rem;
         line-height: 1.55;
         white-space: pre-wrap;
         word-break: break-word;
@@ -378,7 +378,7 @@ interface Turn {
 
       .bubble-question__meta {
         margin-top: 4px;
-        font-size: 10.5px;
+        font-size: 0.6562rem;
         color: rgba(255, 255, 255, 0.72);
         display: flex;
         gap: 4px;
@@ -421,13 +421,13 @@ interface Turn {
       }
 
       .answer-card__count {
-        font-size: 11px;
+        font-size: 0.6875rem;
         color: var(--c-text-subtle);
         margin-left: auto;
       }
 
       .answer-card__body {
-        font-size: 13.5px;
+        font-size: 0.8438rem;
         line-height: 1.68;
         white-space: pre-wrap;
         word-break: break-word;
@@ -435,7 +435,7 @@ interface Turn {
       }
 
       .answer-card__error-text {
-        font-size: 12.5px;
+        font-size: 0.7812rem;
         color: var(--c-red);
         line-height: 1.6;
         white-space: pre-wrap;
@@ -445,14 +445,14 @@ interface Turn {
         display: flex;
         align-items: center;
         gap: 7px;
-        font-size: 12.5px;
+        font-size: 0.7812rem;
         color: var(--c-text-muted);
         flex-wrap: wrap;
       }
 
       .model-name {
         font-family: var(--font-mono);
-        font-size: 11px;
+        font-size: 0.6875rem;
       }
 
       .skeleton {
@@ -507,7 +507,7 @@ interface Turn {
       }
 
       .citations__title {
-        font-size: 10.5px;
+        font-size: 0.6562rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.07em;
@@ -518,7 +518,7 @@ interface Turn {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        font-size: 11px;
+        font-size: 0.6875rem;
         font-weight: 550;
         color: var(--c-accent);
         padding: 2px 5px;
@@ -566,7 +566,7 @@ interface Turn {
         border: none;
         outline: none;
         resize: none;
-        font-size: 13.5px;
+        font-size: 0.8438rem;
         line-height: 1.55;
         max-height: 180px;
         min-height: 24px;
@@ -587,7 +587,7 @@ interface Turn {
       }
 
       .composer__hint {
-        font-size: 11px;
+        font-size: 0.6875rem;
         color: var(--c-text-subtle);
         display: flex;
         align-items: center;

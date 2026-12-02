@@ -4,6 +4,8 @@ import {
   CHUNK_OVERLAP_MIN,
   CHUNK_SIZE_MAX,
   CHUNK_SIZE_MIN,
+  FONT_SCALES,
+  FontScale,
   LocalSettings,
   MIN_SCORE_MAX,
   MIN_SCORE_MIN,
@@ -41,6 +43,31 @@ import { IconComponent } from '../icon/icon.component';
               <span>{{ loadError() }}</span>
             </div>
           }
+
+          <!-- Appearance -->
+          <section class="field field--appearance">
+            <div class="field__head">
+              <label id="font-scale-label">Interface Font Size</label>
+              <span class="field__badge">live preview</span>
+            </div>
+            <div class="segmented" role="group" aria-labelledby="font-scale-label">
+              @for (option of fontScaleOptions; track option.value) {
+                <button
+                  type="button"
+                  class="segmented__btn"
+                  [class.segmented__btn--active]="value.fontScale === option.value"
+                  [attr.aria-pressed]="value.fontScale === option.value"
+                  (click)="setFontScale(option.value)"
+                >
+                  {{ option.label }}
+                </button>
+              }
+            </div>
+            <p class="field__hint">
+              Scales document list, conversation, citations and inputs together. Saved in this
+              browser.
+            </p>
+          </section>
 
           <!-- Chat model -->
           <section class="field">
@@ -237,13 +264,13 @@ import { IconComponent } from '../icon/icon.component';
       }
 
       .drawer__head h2 {
-        font-size: 14.5px;
+        font-size: 0.9062rem;
         font-weight: 680;
         letter-spacing: -0.01em;
       }
 
       .drawer__sub {
-        font-size: 11.5px;
+        font-size: 0.7188rem;
         color: var(--c-text-subtle);
         margin-top: 2px;
       }
@@ -278,7 +305,7 @@ import { IconComponent } from '../icon/icon.component';
         align-items: flex-start;
         padding: 8px 10px;
         border-radius: var(--r-sm);
-        font-size: 11.5px;
+        font-size: 0.7188rem;
         line-height: 1.5;
         margin-top: 12px;
       }
@@ -308,12 +335,12 @@ import { IconComponent } from '../icon/icon.component';
       }
 
       .field__head label {
-        font-size: 12.5px;
+        font-size: 0.7812rem;
         font-weight: 620;
       }
 
       .field__badge {
-        font-size: 10px;
+        font-size: 0.625rem;
         font-weight: 600;
         padding: 1px 6px;
         border-radius: 999px;
@@ -323,9 +350,40 @@ import { IconComponent } from '../icon/icon.component';
         letter-spacing: 0.04em;
       }
 
+      .segmented {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 2px;
+        padding: 2px;
+        border: 1px solid var(--c-border);
+        border-radius: var(--r-sm);
+        background: var(--c-surface-sunken);
+      }
+
+      .segmented__btn {
+        padding: 5px 4px;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--c-text-muted);
+        text-align: center;
+        transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      .segmented__btn:hover {
+        background: var(--c-surface-hover);
+        color: var(--c-text);
+      }
+
+      .segmented__btn--active {
+        background: var(--c-surface);
+        color: var(--c-accent);
+        box-shadow: var(--shadow-sm);
+      }
+
       .field__value {
         font-family: var(--font-mono);
-        font-size: 12px;
+        font-size: 0.75rem;
         font-weight: 700;
         color: var(--c-accent);
         background: var(--c-accent-soft);
@@ -339,7 +397,7 @@ import { IconComponent } from '../icon/icon.component';
         border: 1px solid var(--c-border-strong);
         border-radius: var(--r-sm);
         background: var(--c-surface);
-        font-size: 12.5px;
+        font-size: 0.7812rem;
         outline: none;
         transition: border-color 0.15s ease, box-shadow 0.15s ease;
       }
@@ -351,7 +409,7 @@ import { IconComponent } from '../icon/icon.component';
 
       .control--mono {
         font-family: var(--font-mono);
-        font-size: 12px;
+        font-size: 0.75rem;
       }
 
       .range {
@@ -364,13 +422,13 @@ import { IconComponent } from '../icon/icon.component';
       .range__scale {
         display: flex;
         justify-content: space-between;
-        font-size: 10px;
+        font-size: 0.625rem;
         color: var(--c-text-subtle);
         margin-top: -4px;
       }
 
       .field__hint {
-        font-size: 11px;
+        font-size: 0.6875rem;
         line-height: 1.55;
         color: var(--c-text-subtle);
       }
@@ -378,7 +436,7 @@ import { IconComponent } from '../icon/icon.component';
       .field__hint code,
       .field__reco code {
         font-family: var(--font-mono);
-        font-size: 10.5px;
+        font-size: 0.6562rem;
         background: var(--c-surface-sunken);
         padding: 0 3px;
         border-radius: 3px;
@@ -404,7 +462,7 @@ import { IconComponent } from '../icon/icon.component';
       }
 
       .field__pair-label {
-        font-size: 10.5px;
+        font-size: 0.6562rem;
         color: var(--c-text-subtle);
         font-weight: 600;
         text-transform: uppercase;
@@ -422,7 +480,7 @@ import { IconComponent } from '../icon/icon.component';
 
       .drawer__saved {
         margin-left: auto;
-        font-size: 10.5px;
+        font-size: 0.6562rem;
         color: var(--c-green);
         opacity: 0;
         transition: opacity 0.2s ease;
@@ -451,6 +509,9 @@ export class SettingsDrawerComponent {
   readonly chunkOverlapMax = CHUNK_OVERLAP_MAX;
   readonly recommendedLow = MIN_SCORE_RECOMMENDED.low.toFixed(2);
   readonly recommendedHigh = MIN_SCORE_RECOMMENDED.high.toFixed(2);
+  readonly fontScaleOptions: ReadonlyArray<{ value: FontScale; label: string }> = FONT_SCALES.map(
+    (value) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1) }),
+  );
 
   /** Briefly flashes "Auto-saved" whenever a value changes. */
   readonly justSaved = signal(false);
@@ -478,6 +539,11 @@ export class SettingsDrawerComponent {
       return;
     }
     this.settingsService.update(key, parsed);
+    this.flashSaved();
+  }
+
+  setFontScale(scale: FontScale): void {
+    this.settingsService.update('fontScale', scale);
     this.flashSaved();
   }
 

@@ -10,6 +10,15 @@ export interface SystemConfig {
   availableModels: string[];
 }
 
+/** Global interface font-size presets. */
+export const FONT_SCALES = ['compact', 'default', 'comfortable'] as const;
+export type FontScale = (typeof FONT_SCALES)[number];
+export const DEFAULT_FONT_SCALE: FontScale = 'default';
+
+export function isFontScale(value: unknown): value is FontScale {
+  return FONT_SCALES.includes(value as FontScale);
+}
+
 /** User-adjustable parameters, persisted in localStorage. */
 export interface LocalSettings {
   chatModel: string;
@@ -17,6 +26,7 @@ export interface LocalSettings {
   minSimilarityScore: number;
   chunkSize: number;
   chunkOverlap: number;
+  fontScale: FontScale;
 }
 
 export const TOP_K_MIN = 1;
@@ -43,4 +53,5 @@ export const FALLBACK_SETTINGS: LocalSettings = {
   minSimilarityScore: 0.5,
   chunkSize: 600,
   chunkOverlap: 100,
+  fontScale: DEFAULT_FONT_SCALE,
 };

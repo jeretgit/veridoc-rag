@@ -214,7 +214,7 @@ import { IconComponent } from '../icon/icon.component';
       }
 
       h2 {
-        font-size: 13px;
+        font-size: 0.8125rem;
         font-weight: 650;
         text-transform: uppercase;
         letter-spacing: 0.06em;
@@ -227,7 +227,7 @@ import { IconComponent } from '../icon/icon.component';
         border-radius: 999px;
         background: var(--c-surface-sunken);
         color: var(--c-text-muted);
-        font-size: 11px;
+        font-size: 0.6875rem;
         font-weight: 600;
         text-align: center;
       }
@@ -279,23 +279,23 @@ import { IconComponent } from '../icon/icon.component';
       }
 
       .dropzone__title {
-        font-size: 12.5px;
+        font-size: 0.7812rem;
         font-weight: 600;
       }
 
       .dropzone__hint {
-        font-size: 11px;
+        font-size: 0.6875rem;
         color: var(--c-text-subtle);
       }
 
       .dropzone__busy-title {
-        font-size: 12.5px;
+        font-size: 0.7812rem;
         font-weight: 600;
         color: var(--c-accent);
       }
 
       .dropzone__busy-file {
-        font-size: 11px;
+        font-size: 0.6875rem;
         color: var(--c-text-muted);
         max-width: 220px;
         overflow: hidden;
@@ -310,7 +310,7 @@ import { IconComponent } from '../icon/icon.component';
         gap: 7px;
         padding: 8px 10px;
         border-radius: var(--r-sm);
-        font-size: 11.5px;
+        font-size: 0.7188rem;
         line-height: 1.45;
         flex-shrink: 0;
       }
@@ -329,7 +329,7 @@ import { IconComponent } from '../icon/icon.component';
         border-radius: var(--r-sm);
         background: var(--c-surface-sunken);
         color: var(--c-text-muted);
-        font-size: 11.5px;
+        font-size: 0.7188rem;
         flex-shrink: 0;
       }
 
@@ -341,7 +341,7 @@ import { IconComponent } from '../icon/icon.component';
       .scope__clear {
         margin-left: auto;
         color: var(--c-accent);
-        font-size: 11px;
+        font-size: 0.6875rem;
         font-weight: 600;
         text-decoration: underline;
       }
@@ -359,7 +359,7 @@ import { IconComponent } from '../icon/icon.component';
       }
 
       .empty {
-        font-size: 12px;
+        font-size: 0.75rem;
         color: var(--c-text-subtle);
         text-align: center;
         padding: 22px 8px;
@@ -415,7 +415,7 @@ import { IconComponent } from '../icon/icon.component';
       }
 
       .doc__name {
-        font-size: 12.5px;
+        font-size: 0.7812rem;
         font-weight: 600;
         line-height: 1.35;
         overflow: hidden;
@@ -431,17 +431,17 @@ import { IconComponent } from '../icon/icon.component';
       }
 
       .doc__stat {
-        font-size: 11px;
+        font-size: 0.6875rem;
         color: var(--c-text-subtle);
       }
 
       .doc__dot {
         color: var(--c-border-strong);
-        font-size: 11px;
+        font-size: 0.6875rem;
       }
 
       .doc__error {
-        font-size: 11px;
+        font-size: 0.6875rem;
         color: var(--c-red);
         line-height: 1.4;
         display: -webkit-box;
@@ -472,7 +472,7 @@ import { IconComponent } from '../icon/icon.component';
         align-items: center;
         gap: 4px;
         margin-left: auto;
-        font-size: 11px;
+        font-size: 0.6875rem;
         color: var(--c-text-muted);
       }
 

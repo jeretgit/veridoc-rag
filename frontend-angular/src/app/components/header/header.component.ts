@@ -87,7 +87,7 @@ interface HealthIndicator {
         border-radius: 8px;
         background: linear-gradient(140deg, #2f5fd8, #4f8bef);
         color: #fff;
-        font-size: 11px;
+        font-size: 0.6875rem;
         font-weight: 700;
         letter-spacing: 0.04em;
         display: grid;
@@ -102,13 +102,13 @@ interface HealthIndicator {
       }
 
       .brand__name {
-        font-size: 14.5px;
+        font-size: 0.9062rem;
         font-weight: 650;
         letter-spacing: -0.01em;
       }
 
       .brand__tagline {
-        font-size: 11.5px;
+        font-size: 0.7188rem;
         color: var(--c-text-subtle);
         white-space: nowrap;
         overflow: hidden;
@@ -164,7 +164,7 @@ interface HealthIndicator {
       }
 
       .health__label {
-        font-size: 11.5px;
+        font-size: 0.7188rem;
         font-weight: 550;
         color: var(--c-text-muted);
       }
