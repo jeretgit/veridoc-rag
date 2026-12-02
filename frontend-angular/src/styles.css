@@ -1,11 +1,257 @@
+/* ==========================================================================
+   VeriDoc RAG — global tokens & base styles
+   Deliberately dependency-free: plain CSS custom properties, no UI framework.
+   ========================================================================== */
+
+:root {
+  /* Neutral scale */
+  --c-bg: #f6f7f9;
+  --c-surface: #ffffff;
+  --c-surface-sunken: #f0f2f5;
+  --c-surface-hover: #eceef2;
+  --c-border: #e3e6eb;
+  --c-border-strong: #cfd4dc;
+
+  /* Text */
+  --c-text: #16191f;
+  --c-text-muted: #5b6472;
+  --c-text-subtle: #8a929e;
+
+  /* Brand / accent */
+  --c-accent: #2f5fd8;
+  --c-accent-hover: #234bb0;
+  --c-accent-soft: #eaefff;
+
+  /* Status */
+  --c-green: #0f8a4d;
+  --c-green-soft: #e4f6ec;
+  --c-amber: #a86400;
+  --c-amber-soft: #fdf1dc;
+  --c-red: #c22a2a;
+  --c-red-soft: #fdeaea;
+  --c-blue: #1f6fd0;
+  --c-blue-soft: #e7f1fd;
+
+  /* Shape & depth */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08);
+  --shadow-lg: 0 16px 44px rgba(16, 24, 40, 0.16);
+
+  /* Type */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  /* Layout */
+  --header-h: 60px;
+  --sidebar-w: 336px;
+}
+
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
+html,
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  background: #f5f5f5;
-  color: #333;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  background: var(--c-bg);
+  color: var(--c-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+/* Consistent, visible focus for keyboard users only. */
+:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+/* Thin scrollbars that match the neutral palette. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--c-border-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* --------------------------------------------------------------------------
+   Shared primitives
+   -------------------------------------------------------------------------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.chip--green {
+  background: var(--c-green-soft);
+  color: var(--c-green);
+}
+
+.chip--blue {
+  background: var(--c-blue-soft);
+  color: var(--c-blue);
+}
+
+.chip--red {
+  background: var(--c-red-soft);
+  color: var(--c-red);
+}
+
+.chip--amber {
+  background: var(--c-amber-soft);
+  color: var(--c-amber);
+}
+
+.chip--neutral {
+  background: var(--c-surface-sunken);
+  color: var(--c-text-muted);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--c-surface-hover);
+}
+
+.btn--primary {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: #fff;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--c-accent-hover);
+  border-color: var(--c-accent-hover);
+}
+
+.btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--c-text-muted);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: var(--c-surface-hover);
+  color: var(--c-text);
+}
+
+.btn--danger {
+  color: var(--c-red);
+  border-color: var(--c-border-strong);
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: var(--c-red-soft);
+  border-color: var(--c-red);
+}
+
+.btn--sm {
+  padding: 4px 9px;
+  font-size: 12px;
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  flex: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
