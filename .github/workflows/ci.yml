@@ -25,7 +25,7 @@ jobs:
       run:
         working-directory: backend-java
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -47,7 +47,7 @@ jobs:
       run:
         working-directory: ai-service-python
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -74,7 +74,7 @@ jobs:
       run:
         working-directory: frontend-angular
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
@@ -98,7 +98,7 @@ jobs:
       - ai-service-python
       - frontend-angular
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Validate Compose configuration
         run: docker compose --env-file .env.example config --quiet
