@@ -7,6 +7,7 @@ from pathlib import Path
 
 from docx import Document as load_document
 from docx.document import Document as DocxDocument
+from docx.oxml.ns import qn
 from docx.oxml.table import CT_Tbl
 from docx.oxml.text.paragraph import CT_P
 from docx.table import Table
@@ -63,9 +64,18 @@ def _is_heading(paragraph: Paragraph) -> bool:
         return True
 
     # Localized Word styles may not be named "Heading N"; the outline level
-    # still marks the paragraph as a heading.
+    # still marks the paragraph as a heading. Look it up through the XML tree:
+    # python-docx's CT_PPr has no typed ``outlineLvl`` attribute.
     p_pr = paragraph._p.pPr
-    return p_pr is not None and p_pr.outlineLvl is not None
+    outline_lvl = p_pr.find(qn("w:outlineLvl")) if p_pr is not None else None
+    if outline_lvl is None:
+        return False
+
+    val = outline_lvl.get(qn("w:val"))
+    try:
+        return val is not None and int(val) < 9
+    except ValueError:
+        return False
 
 
 def _table_text(table: Table) -> str:

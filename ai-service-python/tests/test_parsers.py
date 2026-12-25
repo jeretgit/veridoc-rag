@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pytest
 from docx import Document
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Pt
 
 from app.parsers import get_parser
 from app.parsers.docx_parser import DocxParser
@@ -111,6 +113,23 @@ def test_docx_parser_splits_long_content_into_sequential_segments(tmp_path: Path
     assert [segment.page_number for segment in segments] == list(
         range(1, len(segments) + 1)
     )
+
+
+def test_docx_parser_handles_formatted_body_paragraph_without_outline_level(
+    tmp_path: Path,
+):
+    path = tmp_path / "formatted.docx"
+    document = Document()
+    paragraph = document.add_paragraph("Centered body paragraph")
+    paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    paragraph.paragraph_format.space_before = Pt(12)
+    document.save(path)
+
+    segments = DocxParser().parse(path)
+
+    assert len(segments) == 1
+    assert segments[0].page_number == 1
+    assert "Centered body paragraph" in segments[0].text
 
 
 # --------------------------------------------------------------------------
