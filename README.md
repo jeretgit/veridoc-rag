@@ -1,5 +1,7 @@
 # VeriDoc RAG
 
+[![CI](https://github.com/jeretgit/veridoc-rag/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jeretgit/veridoc-rag/actions/workflows/ci.yml)
+
 **Local-First Verifiable Document Q&A.** Upload your PDF, DOCX, Markdown, and text files, ask
 questions, and get answers that are traceable to the exact page or logical section they came from —
 running entirely on your own machine.
