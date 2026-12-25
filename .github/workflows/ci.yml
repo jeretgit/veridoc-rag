@@ -25,10 +25,10 @@ jobs:
       run:
         working-directory: backend-java
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           # pom.xml sets java.version=17 and backend-java/Dockerfile uses Temurin 17.
@@ -47,10 +47,10 @@ jobs:
       run:
         working-directory: ai-service-python
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
@@ -74,10 +74,10 @@ jobs:
       run:
         working-directory: frontend-angular
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -98,7 +98,7 @@ jobs:
       - ai-service-python
       - frontend-angular
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Validate Compose configuration
         run: docker compose --env-file .env.example config --quiet
