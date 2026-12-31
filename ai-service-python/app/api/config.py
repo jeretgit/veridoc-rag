@@ -16,11 +16,12 @@ from __future__ import annotations
 
 import logging
 
-import httpx
+import httpx  # noqa: F401 - kept as the patch point for existing discovery tests
 from fastapi import APIRouter
 from pydantic import BaseModel
 
 from app.config import Settings, settings as default_settings
+from app.services.ollama_http import create_ollama_client, describe_ollama_error
 
 logger = logging.getLogger(__name__)
 
@@ -100,12 +101,16 @@ def fetch_ollama_models(base_url: str, timeout: float = OLLAMA_TAGS_TIMEOUT_SECO
     url = f"{(base_url or '').rstrip('/')}/api/tags"
 
     try:
-        with httpx.Client(timeout=timeout) as client:
+        with create_ollama_client(base_url, timeout=timeout) as client:
             response = client.get(url)
             response.raise_for_status()
             data = response.json()
     except Exception as exc:  # noqa: BLE001 - discovery is best-effort by design
-        logger.warning("Could not list Ollama models from %s: %s", url, exc)
+        logger.warning(
+            "Could not list Ollama models from %s: %s",
+            url,
+            describe_ollama_error(exc, base_url),
+        )
         return []
 
     raw_models = data.get("models") if isinstance(data, dict) else None

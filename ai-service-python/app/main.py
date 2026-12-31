@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from app.api import config_router, ingest_router, query_router
 from app.config import settings
+from app.services.health import build_health_response
 
 logging.basicConfig(
     level=logging.INFO,
@@ -19,7 +20,4 @@ app.include_router(config_router)
 
 @app.get("/health")
 async def health():
-    return {
-        "status": "ok",
-        "llm_provider": settings.llm_provider,
-    }
+    return build_health_response(settings)

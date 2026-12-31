@@ -49,12 +49,17 @@ services:
       - "host.docker.internal:host-gateway"
     environment:
       LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      # Ollama on the host as seen from this container. host-gateway works on
+      # Linux; Docker Desktop also resolves host.docker.internal. Override for
+      # a remote Ollama or a different port.
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
       CHUNK_SIZE: ${CHUNK_SIZE:-600}
       CHUNK_OVERLAP: ${CHUNK_OVERLAP:-100}
       CHAT_MODEL: ${CHAT_MODEL:-llama3.1:8b}
       TOP_K: ${TOP_K:-5}
+      # Legacy transitional default (0.35); calibrate against the Step 1
+      # evaluation set rather than changing it blindly.
       MIN_SIMILARITY_SCORE: ${MIN_SIMILARITY_SCORE:-0.35}
       OPENAI_API_BASE: ${OPENAI_API_BASE:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}

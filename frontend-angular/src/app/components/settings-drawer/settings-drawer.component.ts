@@ -538,7 +538,16 @@ export class SettingsDrawerComponent {
   readonly loadError = this.settingsService.loadError;
   readonly isDirty = this.settingsService.isDirty;
 
-  readonly providerLabel = computed(() => this.settingsService.llmProvider() || 'local');
+  readonly providerLabel = computed(() => {
+    const provider = this.settingsService.llmProvider() || 'local';
+    if (provider.toLowerCase() === 'ollama') {
+      return 'Ollama';
+    }
+    if (provider.toLowerCase() === 'openai_compatible') {
+      return 'OpenAI-compatible';
+    }
+    return provider;
+  });
 
   setModel(value: string): void {
     this.settingsService.update('chatModel', value);

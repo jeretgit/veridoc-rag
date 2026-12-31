@@ -11,6 +11,7 @@ import httpx
 
 from app.config import Settings
 from app.embeddings.base import EmbeddingProvider
+from app.services.ollama_http import create_ollama_client, describe_ollama_error
 
 logger = logging.getLogger(__name__)
 
@@ -52,10 +53,15 @@ class OllamaEmbeddingProvider(EmbeddingProvider):
         url = f"{self.base_url}/api/embed"
         payload = {"model": self.model, "input": texts}
 
-        with httpx.Client(timeout=120.0) as client:
-            response = client.post(url, json=payload)
-            response.raise_for_status()
-            data = response.json()
+        try:
+            with create_ollama_client(self.base_url, timeout=120.0) as client:
+                response = client.post(url, json=payload)
+                response.raise_for_status()
+                data = response.json()
+        except (httpx.ConnectError, httpx.TimeoutException) as exc:
+            raise ConnectionError(
+                describe_ollama_error(exc, self.base_url)
+            ) from exc
 
         embeddings = data.get("embeddings")
         if not embeddings or len(embeddings) != len(texts):
@@ -72,10 +78,15 @@ class OllamaEmbeddingProvider(EmbeddingProvider):
         url = f"{self.base_url}/api/embeddings"
         payload = {"model": self.model, "prompt": text}
 
-        with httpx.Client(timeout=120.0) as client:
-            response = client.post(url, json=payload)
-            response.raise_for_status()
-            data = response.json()
+        try:
+            with create_ollama_client(self.base_url, timeout=120.0) as client:
+                response = client.post(url, json=payload)
+                response.raise_for_status()
+                data = response.json()
+        except (httpx.ConnectError, httpx.TimeoutException) as exc:
+            raise ConnectionError(
+                describe_ollama_error(exc, self.base_url)
+            ) from exc
 
         embedding = data.get("embedding")
         if not embedding:

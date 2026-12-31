@@ -119,14 +119,19 @@ import { IconComponent } from '../icon/icon.component';
                 <div class="doc__meta">
                   <span class="chip" [class]="statusClass(doc.status)">{{ doc.status }}</span>
                   @if (doc.status === 'READY') {
-                    <span class="doc__stat">{{ doc.pageCount }}p</span>
+                    <span class="doc__stat">{{ doc.pageCount }}{{ pageUnit(doc.fileName) }}</span>
                     <span class="doc__dot">·</span>
                     <span class="doc__stat">{{ doc.chunkCount }} chunks</span>
                   }
                 </div>
 
                 @if (doc.status === 'FAILED' && doc.errorMessage) {
-                  <p class="doc__error" [title]="doc.errorMessage">{{ doc.errorMessage }}</p>
+                  <details class="doc__error">
+                    <summary class="doc__error-summary" [title]="doc.errorMessage">
+                      {{ errorSummary(doc.errorMessage) }}
+                    </summary>
+                    <pre class="doc__error-raw">{{ doc.errorMessage }}</pre>
+                  </details>
                 }
 
                 <div class="doc__actions">
@@ -450,10 +455,28 @@ import { IconComponent } from '../icon/icon.component';
         font-size: 0.6875rem;
         color: var(--c-red);
         line-height: 1.4;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
+      }
+
+      .doc__error-summary {
+        cursor: pointer;
+        overflow-wrap: anywhere;
+      }
+
+      .doc__error-raw {
+        margin-top: 5px;
+        padding: 7px 8px;
+        border: 1px solid var(--c-border);
+        border-radius: var(--r-sm);
+        background: var(--c-surface-sunken);
+        color: var(--c-text-muted);
+        font-family: var(--font-mono);
+        font-size: 0.6562rem;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        max-height: 160px;
+        overflow-y: auto;
+        user-select: text;
       }
 
       .doc__actions {
@@ -649,6 +672,44 @@ export class DocumentLibraryComponent {
       default:
         return 'chip chip--neutral';
     }
+  }
+
+  pageUnit(fileName: string): string {
+    return this.extensionOf(fileName) === '.pdf' ? 'p' : 'sec';
+  }
+
+  errorSummary(message: string): string {
+    const raw = (message || '').trim();
+    if (!raw) {
+      return 'Ingestion failed. Expand for details.';
+    }
+
+    const lower = raw.toLowerCase();
+    if (
+      lower.includes('cannot connect to ollama') ||
+      lower.includes('connection refused') ||
+      lower.includes('errno 111') ||
+      lower.includes('econnrefused')
+    ) {
+      return 'Cannot reach Ollama on the host. Check that Ollama is running and port 11434 is listening.';
+    }
+    if (
+      lower.includes('errno 101') ||
+      lower.includes('network is unreachable') ||
+      lower.includes('enetunreach')
+    ) {
+      return 'The container cannot reach Ollama on the host network. Check Docker networking and that Ollama is running.';
+    }
+    if (lower.includes('timed out') || lower.includes('timeout')) {
+      return 'Ollama did not respond in time. Check the host service and try re-ingesting.';
+    }
+    if (lower.includes('http 422') || lower.includes('unprocessable entity')) {
+      return 'Document parsing failed. Check the file format/content and try re-ingesting.';
+    }
+    if (lower.includes('http 502') || lower.includes('bad gateway')) {
+      return 'The AI/embedding service returned a bad gateway. Check the AI service and Ollama logs.';
+    }
+    return raw;
   }
 
   private extensionOf(fileName: string): string {

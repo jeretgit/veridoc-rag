@@ -172,7 +172,7 @@ Application routes are served by Nginx under `/api/` on port `4200` and proxied 
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/health` | Aggregated status of backend, database, AI service, and LLM provider |
+| `GET` | `/api/health` | Aggregated status of backend, database, AI service, and real Ollama/embedding readiness |
 | `POST` | `/api/documents` | Upload a PDF, DOCX, MD, or TXT file (`multipart/form-data`, field `file`; ≤ 20 MB) and ingest it |
 | `GET` | `/api/documents` | List documents, newest first |
 | `GET` | `/api/documents/{id}` | Fetch one document, including counts and failure reason |
@@ -180,6 +180,9 @@ Application routes are served by Nginx under `/api/` on port `4200` and proxied 
 | `DELETE` | `/api/documents/{id}` | Delete the document and cascade its chunks |
 | `POST` | `/api/chat/query` | Grounded Q&A; returns `answer`, `grounded`, `modelUsed`, `citations[]` |
 | `GET` | `/api/system/config` | Server defaults plus models detected from Ollama |
+
+`/api/health` performs a real Ollama `/api/tags` probe with a short timeout and reports
+`ollamaStatus`, `embeddingModelReady`, and `ollamaError` alongside the existing service statuses.
 
 Internal Python routes (`/internal/ingest`, `/internal/query`, `/internal/config`) are not published to
 the host; they are reachable only from the Java container.
@@ -252,9 +255,10 @@ Copy `.env.example` to `.env` and adjust as needed. The values that most affect 
 | Variable | Default | Notes |
 |---|---|---|
 | `LLM_PROVIDER` | `ollama` | `ollama`, or `openai` for any OpenAI-compatible endpoint |
+| `OLLAMA_BASE_URL` | `http://host.docker.internal:11434` | Ollama URL as seen from the AI container; override for remote Ollama |
 | `CHAT_MODEL` | `llama3.1:8b` | Overridable per request from the Settings drawer |
 | `EMBEDDING_MODEL` | `nomic-embed-text` | Changing it requires re-ingesting documents |
-| `MIN_SIMILARITY_SCORE` | `0.50` | 0.50–0.60 recommended for `nomic-embed-text` |
+| `MIN_SIMILARITY_SCORE` | `0.35` | Legacy transitional default for the old `nomic-embed-text` setup; will be calibrated against the Step 1 evaluation set (0.50–0.60 was the earlier recommendation) |
 | `TOP_K` | `5` | Chunks retrieved per question |
 | `CHUNK_SIZE` / `CHUNK_OVERLAP` | `600` / `100` | Applied on upload or re-ingest |
 

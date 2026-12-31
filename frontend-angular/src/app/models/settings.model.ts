@@ -40,13 +40,13 @@ export const CHUNK_OVERLAP_MIN = 0;
 export const CHUNK_OVERLAP_MAX = 800;
 
 /**
- * Recommendation surfaced in the settings drawer: with `nomic-embed-text`
- * unrelated text regularly scores 0.4-0.55, so a 0.50-0.60 floor is what
- * actually makes the anti-hallucination short-circuit fire.
+ * Recommendation surfaced in the settings drawer for the legacy
+ * `nomic-embed-text` setup. The backend's current 0.35 default is transitional
+ * and will be calibrated against the Step 1 evaluation set.
  */
 export const MIN_SCORE_RECOMMENDED = { low: 0.5, high: 0.6 } as const;
 
-/** Used only before the backend answers — mirrors the Python defaults. */
+/** Used only before the backend answers; server defaults replace it on load. */
 export const FALLBACK_SETTINGS: LocalSettings = {
   chatModel: 'llama3.1:8b',
   topK: 5,

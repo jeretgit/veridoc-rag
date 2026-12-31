@@ -1,9 +1,17 @@
-import { Component, EventEmitter, Output, OnInit, inject, signal } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  OnDestroy,
+  OnInit,
+  Output,
+  inject,
+  signal,
+} from '@angular/core';
 import { HealthService } from '../../services/health.service';
 import { HealthResponse } from '../../models/health.model';
 import { IconComponent } from '../icon/icon.component';
 
-type HealthState = 'up' | 'down' | 'unknown';
+type HealthState = 'up' | 'warn' | 'down' | 'unknown';
 
 interface HealthIndicator {
   key: string;
@@ -158,6 +166,11 @@ interface HealthIndicator {
         box-shadow: 0 0 0 3px rgba(15, 138, 77, 0.14);
       }
 
+      .health__item[data-state='warn'] .health__dot {
+        background: var(--c-amber);
+        box-shadow: 0 0 0 3px rgba(168, 100, 0, 0.14);
+      }
+
       .health__item[data-state='down'] .health__dot {
         background: var(--c-red);
         box-shadow: 0 0 0 3px rgba(194, 42, 42, 0.14);
@@ -167,6 +180,10 @@ interface HealthIndicator {
         font-size: 0.7188rem;
         font-weight: 550;
         color: var(--c-text-muted);
+      }
+
+      .health__item[data-state='warn'] .health__label {
+        color: var(--c-amber);
       }
 
       .health__item[data-state='down'] .health__label {
@@ -210,7 +227,7 @@ interface HealthIndicator {
     `,
   ],
 })
-export class HeaderComponent implements OnInit {
+export class HeaderComponent implements OnInit, OnDestroy {
   @Output() settingsClick = new EventEmitter<void>();
 
   private healthService = inject(HealthService);
@@ -218,8 +235,25 @@ export class HeaderComponent implements OnInit {
   readonly loading = signal(false);
   readonly indicators = signal<HealthIndicator[]>([]);
 
+  private readonly onWindowFocus = (): void => {
+    this.refresh();
+  };
+
+  private readonly onVisibilityChange = (): void => {
+    if (document.visibilityState === 'visible') {
+      this.refresh();
+    }
+  };
+
   ngOnInit(): void {
     this.refresh();
+    window.addEventListener('focus', this.onWindowFocus);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+  }
+
+  ngOnDestroy(): void {
+    window.removeEventListener('focus', this.onWindowFocus);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
   }
 
   refresh(): void {
@@ -238,7 +272,12 @@ export class HeaderComponent implements OnInit {
           { key: 'backend', label: 'Backend', state: 'down', detail: 'Backend unreachable' },
           { key: 'database', label: 'DB', state: 'unknown', detail: 'Unknown' },
           { key: 'ai', label: 'AI', state: 'unknown', detail: 'Unknown' },
-          { key: 'llm', label: 'LLM', state: 'unknown', detail: 'Unknown' },
+          {
+            key: 'ollama',
+            label: 'Ollama',
+            state: 'down',
+            detail: 'Backend unreachable; Ollama status unknown',
+          },
         ]);
         this.loading.set(false);
       },
@@ -262,16 +301,58 @@ export class HeaderComponent implements OnInit {
       {
         key: 'ai',
         label: 'AI',
-        state: health.aiService === 'ok' || health.aiService === 'up' ? 'up' : 'down',
+        state: this.serviceState(health.aiService),
         detail: `AI Service: ${health.aiService}`,
       },
-      {
-        key: 'llm',
-        // Provider is informational, not a health signal: it is "up" by definition.
-        label: health.llmProvider || 'LLM',
-        state: health.llmProvider ? 'up' : 'unknown',
-        detail: `LLM Provider: ${health.llmProvider}`,
-      },
+      this.ollamaIndicator(health),
     ];
+  }
+
+  private ollamaIndicator(health: HealthResponse): HealthIndicator {
+    const label = this.providerLabel(health.llmProvider);
+    const status = (health.ollamaStatus || 'unknown').toLowerCase();
+    const ready = health.embeddingModelReady === true;
+    const error = health.ollamaError?.trim();
+
+    if (status === 'up' && ready) {
+      return {
+        key: 'ollama',
+        label,
+        state: 'up',
+        detail: 'Ollama is online and the embedding model is ready.',
+      };
+    }
+
+    if (status === 'up') {
+      return {
+        key: 'ollama',
+        label,
+        state: 'warn',
+        detail: error || 'Ollama is online but the configured embedding model is missing.',
+      };
+    }
+
+    return {
+      key: 'ollama',
+      label,
+      state: 'down',
+      detail: error || 'Ollama is unreachable.',
+    };
+  }
+
+  private serviceState(value: string | undefined): HealthState {
+    const normalized = (value || '').toLowerCase();
+    return normalized === 'ok' || normalized === 'up' ? 'up' : 'down';
+  }
+
+  private providerLabel(provider: string | undefined): string {
+    const value = (provider || '').trim();
+    if (!value || value.toLowerCase() === 'ollama') {
+      return 'Ollama';
+    }
+    if (value.toLowerCase() === 'openai_compatible') {
+      return 'OpenAI-compatible';
+    }
+    return value.charAt(0).toUpperCase() + value.slice(1);
   }
 }

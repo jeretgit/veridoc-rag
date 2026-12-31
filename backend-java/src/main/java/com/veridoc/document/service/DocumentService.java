@@ -204,7 +204,8 @@ public class DocumentService {
             entity.setUpdatedAt(OffsetDateTime.now());
             repository.save(entity);
 
-            log.warn("Document {} is FAILED: {}", docId, e.getMessage());
+            String errorCode = classifyIngestFailure(e.getMessage());
+            log.warn("Document {} is FAILED [{}]: {}", docId, errorCode, e.getMessage());
         }
 
         return DocumentMapper.toDto(entity);
@@ -256,6 +257,31 @@ public class DocumentService {
             safeDeleteFile(entity.getStoredPath());
             return true;
         }).orElse(false);
+    }
+
+    private static String classifyIngestFailure(String message) {
+        String normalized = message == null ? "" : message.toLowerCase(Locale.ROOT);
+        if (normalized.contains("cannot connect to ollama")
+                || normalized.contains("connection refused")
+                || normalized.contains("errno 111")
+                || normalized.contains("econnrefused")) {
+            return "OLLAMA_CONNECTION_REFUSED";
+        }
+        if (normalized.contains("network is unreachable")
+                || normalized.contains("errno 101")
+                || normalized.contains("enetunreach")) {
+            return "OLLAMA_NETWORK_UNREACHABLE";
+        }
+        if (normalized.contains("http 422")
+                || normalized.contains("unprocessable entity")
+                || normalized.contains("failed to parse")) {
+            return "DOCUMENT_PARSE_FAILED";
+        }
+        if (normalized.contains("http 502")
+                || normalized.contains("bad gateway")) {
+            return "AI_SERVICE_BAD_GATEWAY";
+        }
+        return "INGEST_FAILED";
     }
 
     private void safeDeleteFile(String storedPath) {

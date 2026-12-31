@@ -6,6 +6,7 @@ import httpx
 
 from app.config import Settings
 from app.llm.base import LLMProvider
+from app.services.ollama_http import create_ollama_client, describe_ollama_error
 
 logger = logging.getLogger(__name__)
 
@@ -43,10 +44,15 @@ class OllamaLLMProvider(LLMProvider):
 
         logger.debug("Calling Ollama chat model %s", used_model)
 
-        with httpx.Client(timeout=180.0) as client:
-            response = client.post(url, json=payload)
-            response.raise_for_status()
-            data = response.json()
+        try:
+            with create_ollama_client(self.base_url, timeout=180.0) as client:
+                response = client.post(url, json=payload)
+                response.raise_for_status()
+                data = response.json()
+        except (httpx.ConnectError, httpx.TimeoutException) as exc:
+            raise ConnectionError(
+                describe_ollama_error(exc, self.base_url)
+            ) from exc
 
         message = data.get("message") or {}
         content = message.get("content")
